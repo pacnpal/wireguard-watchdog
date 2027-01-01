@@ -35,6 +35,13 @@ mkdir -p "$DIST"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
+# mktemp creates the staging dir with mode 0700. tar records that mode on
+# the package's top-level ./ entry, and the Slackware package installer
+# applies it to / itself at install time, locking every other user out of
+# the filesystem root (SMB shares fail with NT_STATUS_ACCESS_DENIED).
+# The staging root must ship as 0755.
+chmod 0755 "$STAGE"
+
 # Mirror the on-disk layout the package will install to.
 INSTALL_DIR="$STAGE/usr/local/emhttp/plugins/$PLUGIN"
 mkdir -p "$INSTALL_DIR"
@@ -65,6 +72,15 @@ EOF
 # Build a deterministic tar.xz with root-owned files.
 ( cd "$STAGE" && \
     tar --owner=root --group=root --sort=name -cJf "$PKG_PATH" . )
+
+# Guard against regressing the staging-dir fix above: the package's
+# top-level ./ entry must be drwxr-xr-x (0755). Anything stricter gets
+# applied to / on the target system during install.
+ROOT_MODE="$(tar -tJvf "$PKG_PATH" | awk '$NF == "./" {mode = $1} END {print mode}')"
+if [[ "$ROOT_MODE" != "drwxr-xr-x" ]]; then
+    echo "error: package root entry mode is '${ROOT_MODE:-missing}', expected 'drwxr-xr-x'" >&2
+    exit 1
+fi
 
 MD5=$(md5sum  "$PKG_PATH" | awk '{print $1}')
 SHA=$(sha256sum "$PKG_PATH" | awk '{print $1}')
