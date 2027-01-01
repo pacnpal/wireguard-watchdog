@@ -1,0 +1,14 @@
+build.sh
+  h_43e9b151326ebc 45-51,57-64,90-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "618bdf7d0df9addfc0fe0d18ea8f2a3d882ee652",
+  "prompts": {},
+  "humans": {
+    "h_43e9b151326ebc": {
+      "author": "pacnpal <183241239+pacnpal@users.noreply.github.com>"
+    }
+  }
+}
